@@ -334,7 +334,7 @@ SK.terminal = (function () {
     if (PC) { pst('🗣 No computador a voz Francisco já liga sozinha com o programa. No app: ⚙️ → Voz → Francisco → 🧪 Testar.', 'ok'); return; }
     if (!ligado()) { pst('Toque em ▶ Ligar tudo primeiro.', 'erro'); return; }
     let py = '';
-    try { const r = await fetch('ferramentas/ai-studio/kits/voz-francisco.py'); if (r.ok) py = await r.text(); } catch (e) {}
+    try { const r = await fetch('ferramentas/kits/voz-francisco.py'); if (r.ok) py = await r.text(); } catch (e) {}
     if (!py) { pst('⚠ Não achei o voz-francisco.py dentro do Laboratório.', 'erro'); return; }
     // manda o arquivo pela PONTE (igual o projeto) → fica em ~/laboratorio/voz/voz-francisco.py
     if (!(await ping(2))) await ligarPonte((t) => pst(t));
@@ -499,5 +499,6 @@ SK.terminal = (function () {
     if (PC) setTimeout(() => { if (!ligado()) conectar(); }, 300); // no PC o terminal está sempre pronto
   }
 
-    return { tela, carregar, publicar, planoPublicar, conectar, desconectar, ligarPonte, mandarProjeto, trazer, ligarTudo, planoLigar, get ligado() { return ligado(); }, get noPC() { return !!PC; } };
+    async function mandarLinha(l) { if (!ligado()) { try { conectar(); } catch (e) {} for (let i = 0; i < 20 && !ligado(); i++) await new Promise((r) => setTimeout(r, 250)); } if (!ligado()) return false; enviar(String(l).replace(/\r?\n/g, '\r') + '\r'); return true; }
+    return { mandarLinha, tela, carregar, publicar, planoPublicar, conectar, desconectar, ligarPonte, mandarProjeto, trazer, ligarTudo, planoLigar, get ligado() { return ligado(); }, get noPC() { return !!PC; } };
 })();

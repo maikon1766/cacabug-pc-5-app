@@ -201,6 +201,7 @@
     $('#ferr-voltar').onclick = () => irPara(anterior === 'ferramenta' ? 'ferramentas' : anterior);
     $('#ferr-guardar').onclick = () => SK.ferramentas.guardarRelatorio();
     $('#ferr-mandar').onclick = () => SK.ferramentas.alimentar();
+    $('#ferr-arq-in').onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length || !SK.ferramentas.atual) return; try { const ok = await SK.ferramentas.entregar(SK.ferramentas.atual, fs); SK.toast(ok ? '📥 ' + fs.length + ' arquivo(s) entregue(s).' : 'Esta tela não tem onde receber arquivo — abra a parte de importar dela e toque 📥 de novo.', ok ? 'ok' : 'error'); } catch (er) { SK.toast(er.message, 'error'); } };
     $('#ferr-chat').onclick = () => SK.ferramentas.mandarChat();
     $('#ferr-term').onclick = () => SK.ferramentas.mandarTerminal();
     SK.projeto.iniciar().then(() => irPara(SK.projeto.ativo ? 'diagnostico' : 'projetos'));
@@ -208,3 +209,12 @@
   SK.app = { irPara, textoDiag };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })(window.SK);
+
+/* 2.31: ⌨️ das ferramentas (Leitor MD etc.): o comando vai para o 💻 Terminal do Caça-Bug */
+window.addEventListener('message', async (e) => {
+  const d = e.data || {}; const linha = typeof d.cbTerminal === 'string' ? d.cbTerminal : typeof d.pgTerminal === 'string' ? d.pgTerminal : null; if (linha == null) return;
+  try { SK.app.irPara('terminal'); } catch (x) {}
+  const ok = SK.terminal && SK.terminal.mandarLinha ? await SK.terminal.mandarLinha(linha) : false;
+  SK.toast(ok ? '⌨️ Mandei para o terminal.' : (SK.terminal && SK.terminal.noPC ? '⌨️ O terminal do PC não ligou: toque em 🔌 Ligar.' : '⌨️ No celular o terminal é o Termux (aba 💻 Terminal → 🔌 Ligar). Copiei o comando.'), ok ? 'ok' : 'warn');
+  if (!ok) { try { navigator.clipboard.writeText(linha); } catch (x) {} }
+});

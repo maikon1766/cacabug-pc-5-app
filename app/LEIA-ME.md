@@ -1,3 +1,34 @@
+# 🐞 Caça-Bug — versão 2.40 (24/12)
+
+**Novo na 2.40 — tudo num lugar só:** as ferramentas boas do Laboratório vieram para cá (🧩 Extrator de Regras, 🧩 Montador Universal, 📒 Colecionador de Comandos, 🧪 Testar IA, 🌱 Meu Caminho, 💾 Backup do PC, 🔗 Colador de Links). Todas recebem o projeto e rolam sem travar. Pode apagar o Laboratório.
+
+
+**Novo na 2.39:** 🔁 Um por Um 24/12-M: ✂️ separa o HTML que sai do ⚛️ TSX → HTML e 🧱 modulariza com o molde pronto (que recebe projetos). Caminho: ⚛️ TSX → HTML → "Guardar como projeto" → 🔁 Um por Um → 🧰 Kit.
+
+
+**Novo na 2.38:** 🔁 Um por Um 24/12-L com 🧰 Kit (TSX→JS sem IA e 🧱 modularizar no padrão Caça-Bug).
+
+
+**Novo na 2.37:** 🔁 Um por Um 24/12-K (mais econômico, 👁 Testar código, projeto por link público, terminal que mostra o projeto aqui dentro).
+
+
+**Novo na 2.36:** 🔁 Um por Um 22/12-J (o seu chat de trabalho, com backup de tudo), 🧺 Cesta de Ideias (▶ Testar, 🧩 Pedaços, 🧪 Sintaxe), ✂️ Recorta e Monta, 📚 Juntar MDs, 📋 Gerador de Relatório. Toda ferramenta que abre .zip agora **recebe o projeto sozinha**.
+
+
+**Novo na 2.35:** ⚡ AI Studio 18/12-U (sem as abas de baixo; terminal branco no tema claro e botão ⤢ de tela cheia).
+**Novo na 2.34:** ⚡ AI Studio 17/12-T: no celular tem abas embaixo (💬 Chat · 💻 Projeto · ⌨️ Terminal · 🧠 Cérebro · ⚙️ Ajustes); 📄 Leitores PDF/Word no terminal; receita que lê PDF/Word instala sozinha o que falta; .md juntos viram uma página para baixar.
+**Novo na 2.33:** o 🔁 Um por Um dentro do Caça-Bug do PC enxerga o terminal do programa: aparecem 🧰 O que está instalado e 📦 Gerar .exe, e a Monica funciona na 🤖 IA.
+**Novo na 2.32:** ⚡ AI Studio 17/12-S dentro do chat econômico: o `.md` vira página, comando tem ⌨️ Terminal, e o ▶ Rodar projeto aceita .md/.tsx/.jsx. 🔁 Um por Um atualizado (16/12-D).
+- **💬 Chat oficial no PC não pede mais Termux:** dentro do programa ele usa o terminal e a ponte do próprio Caça-Bug. E saiu a "tela firme" dele (não trava a rolagem).
+- **📑 Leitor MD** (🧰 Ferramentas → 🔍 Entender): os manuais .md aparecem arrumados, igual no Mini SK; nos blocos de comando, **⌨️ Terminal** manda para o 💻 Terminal do Caça-Bug. Recebe o projeto sozinho.
+
+# 🐞 Caça-Bug — versão 2.30 (16/12)
+Feito em cima da SUA 2.25 (a que funciona no celular e no PC). Nada do que funcionava foi tirado.
+- **🧭 Caçador de Rotas** (🧰 Ferramentas → 🔍 Entender o projeto): recebe o projeto sozinho e tira TODAS as rotas /api (dos manuais .md e do código), em ordem; mostra as que a tela chama e o servidor não tem; apaga chaves e senhas; divide em partes para a IA.
+- **🔁 Um por Um** (🧰 Ferramentas → 💬 IA e código): converte o projeto arquivo por arquivo com a IA (mapa de quem usa quem, secador para os grandes, prévia com os erros e as rotas, pacote para o Claude). No PC usa o terminal do Caça-Bug.
+- **⚡ AI Studio novo (15/12-R)** dentro: 📜 Receitas com **💾 Guardar / ☁️ Nuvem** (copiar, compartilhar, baixar e guardar no seu GitHub privado — puxa as mesmas em qualquer app); receita **🧹 Tirar repetidos** (só apaga se digitar APAGAR); ▶ Rodar não fica mais pedindo Termux à toa.
+- **💻 Terminal do PC:** `set X=…` agora vale para as próximas linhas (as receitas precisam), e `cd pasta && comando` vai inteiro para o Windows.
+
 # 🐞 Caça-Bug — versão 2.1 (04/12)
 - **🤖 IA agora é o AI Studio** (o Meu Chat, que não estava funcionando, saiu). Econômico, com as suas chaves (Claude, Gemini, Groq, OpenRouter, Monica no PC), Ollama, voz, ⚖️ regras e 📌 mini resumo.
 - **Claude 5.5 (Haiku) não dá mais o erro 400 de "temperature":** se o modelo recusar, o AI Studio manda de novo sem ela, sozinho, e lembra.

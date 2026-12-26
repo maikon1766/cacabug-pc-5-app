@@ -16,7 +16,8 @@
   let atual = null;
 
   // Entra no começo de cada ferramenta: faz "baixar" passar pelo app
-  const KIT = '<script>(function(){var H;try{H=parent.SK}catch(e){}if(!H||!H.download)return;' +
+  // 2.33: a ferramenta enxerga o terminal e a ponte do programa do PC (Um por Um: 🧰 instalados, 📦 .exe, Monica)
+  const KIT = '<script>try{if(!window.miniskPC&&parent.miniskPC)window.miniskPC=parent.miniskPC}catch(e){}<\/script><script>(function(){var H;try{H=parent.SK}catch(e){}if(!H||!H.download)return;' +
     'function baixar(n,d){var b=(d&&typeof d.size==="number"&&typeof d.slice==="function")?d:new Blob([d]);if(H.ferramentas&&H.ferramentas.baixou)H.ferramentas.baixou(n||"arquivo",b);else H.download(n||"arquivo",b);}' +
     'window.claude=window.claude||{use:function(n){return Promise.resolve(n==="downloads"?{save:function(o){baixar(o.filename,o.data);return Promise.resolve();}}:null);}};' +
     'var G={},C=URL.createObjectURL;URL.createObjectURL=function(o){var u=C.apply(URL,arguments);try{if(o&&typeof o.size==="number")G[u]=o;}catch(e){}return u;};' +
@@ -24,7 +25,10 @@
     'if(G[h]){baixar(n,G[h]);return true;}if(h.indexOf("data:")===0){fetch(h).then(function(r){return r.blob();}).then(function(b){baixar(n,b);});return true;}return false;}' +
     'var K=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(tenta(this))return;return K.apply(this,arguments);};' +
     'document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[download]");if(a&&tenta(a)){e.preventDefault();e.stopPropagation();}},true);' +
-    '})();<\/script>';
+    '})();<\/script>' +
+    // 2.36: ferramenta que não tem __hub recebe o projeto pelo campo de abrir .zip dela mesma
+    '<script>window.addEventListener("load",function(){setTimeout(function(){if(window.__hub)return;function campo(){var l=[].slice.call(document.querySelectorAll("input[type=file]")).filter(function(i){return !i.hasAttribute("webkitdirectory")});return l.filter(function(i){return /zip/i.test(i.accept||"")})[0]||l.filter(function(i){return !i.accept})[0]||null}' +
+    'if(!campo())return;window.__hub={generico:true,abrir:function(f){var i=campo();if(!i)return Promise.reject(new Error("a ferramenta não tem onde abrir .zip"));var d=new DataTransfer();d.items.add(f);i.files=d.files;i.dispatchEvent(new Event("change",{bubbles:true}));i.dispatchEvent(new Event("input",{bubbles:true}));return Promise.resolve(true)}}},400)})<\/script>';
 
   function comKit(html) {
     const i = html.search(/<head[^>]*>/i);
@@ -55,7 +59,7 @@
     const frame = document.createElement('iframe');
     frame.className = 'ferr-frame';
     frame.title = f.nome;
-    frame.setAttribute('allow', 'clipboard-read; clipboard-write; microphone; camera; fullscreen');
+    frame.setAttribute('allow', 'clipboard-read; clipboard-write; microphone; camera; fullscreen; web-share');
     frame.srcdoc = comKit(f.html);
     host.appendChild(frame);
     const reg = { frame, alimentado: null };
@@ -124,13 +128,62 @@
   }
 
   // 2.0: quando uma ferramenta gera um .zip, ele pode virar projeto do Caça-Bug e seguir para outra ferramenta
-  async function baixou(nome, blob) {
-    SK.download(nome, blob);
-    if (!/\.zip$/i.test(nome) || !window.__receber) return;
-    const ok = await SK.confirm('A ferramenta gerou "' + nome + '". Guardar também como projeto do Caça-Bug, para usar nas outras ferramentas?', { okText: 'Guardar como projeto' });
-    if (ok) { try { await window.__receber(new File([blob], nome, { type: 'application/zip' })); } catch (e) { SK.toast('Não consegui guardar: ' + e.message, 'error'); } }
+  // 26/12: entrega arquivo(s) a QUALQUER ferramenta (pelo __hub dela ou pelo campo de abrir arquivo que combina)
+  async function entregar(id, files) {
+    await abrir(id); const reg = abertas.get(id); if (!reg) return;
+    for (let i = 0; i < 40; i++) { let ok = false; try { const d = reg.frame.contentWindow.document; ok = d.readyState === 'complete' && !!d.body; } catch (e) {} if (ok) break; await new Promise((r) => setTimeout(r, 150)); }
+    await new Promise((r) => setTimeout(r, 500));
+    const w = reg.frame.contentWindow, d = w.document; const fs = []; for (const x of files) fs.push(await noFrame(reg.frame, x));
+    const ext = (fs[0].name.split('.').pop() || '').toLowerCase(), img = /^image\//.test(fs[0].type);
+    if (w.__hub && w.__hub.abrir && !(w.__hub.generico && ext !== 'zip')) { for (const x of fs) await w.__hub.abrir(x, 'A'); return true; }
+    if (typeof w.__receber === 'function') { for (const x of fs) await w.__receber(x); return true; }
+    const nota = (i) => { let p = 0; const a = (i.accept || '').toLowerCase(); if (i.webkitdirectory) p -= 5; if (!a || a.includes('*')) p += 1; if (a.includes('.' + ext)) p += 5; if (img && a.includes('image')) p += 5; if (ext === 'zip' && a.includes('zip')) p += 3; if (i.multiple && fs.length > 1) p += 1; return p; };
+    const ins = [...d.querySelectorAll('input[type=file]')].sort((a, b) => nota(b) - nota(a));
+    if (ins.length) { const i = ins[0], dt = new w.DataTransfer(); (i.multiple ? fs : fs.slice(0, 1)).forEach((x) => dt.items.add(x)); i.files = dt.files; i.dispatchEvent(new w.Event('input', { bubbles: true })); i.dispatchEvent(new w.Event('change', { bubbles: true })); return true; }
+    const alvo = d.querySelector('[class*=drop],[id*=drop],[class*=solta],[id*=solta],[class*=arrast],[id*=arrast],textarea');
+    if (alvo && alvo.tagName === 'TEXTAREA' && /^text|json|javascript|markdown/.test(fs[0].type || 'text/')) { alvo.value = await fs[0].text(); alvo.dispatchEvent(new w.Event('input', { bubbles: true })); return true; }
+    if (alvo) { const dt = new w.DataTransfer(); fs.forEach((x) => dt.items.add(x)); alvo.dispatchEvent(new w.DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); return true; }
+    return false;
   }
-  const GRUPOS = [['erros', '🐞 Achar e consertar erros'], ['entender', '🔍 Entender o projeto'], ['arquivos', '📂 Arquivos e zip'], ['publicar', '🚀 Preparar e publicar'], ['banco', '🗄️ Banco de dados'], ['codigo', '💬 IA e código'], ['outras', '🧰 Outras']];
+  function escolherFerramenta(titulo, fazer) {
+    const L = REG().filter((f) => f.id !== atual);
+    const w = document.createElement('div'); w.className = 'modal-wrap';
+    w.innerHTML = '<div class="modal"><h3>' + SK.esc(titulo) + '</h3><input class="inp" placeholder="Procurar ferramenta…"><div class="ia-lista" style="max-height:55vh;overflow:auto"></div><div class="row end"><button class="btn" data-x>Fechar</button></div></div>';
+    document.body.appendChild(w); const lista = w.querySelector('.ia-lista'), busca = w.querySelector('input');
+    const pintar = () => { const q = busca.value.toLowerCase(); lista.innerHTML = L.filter((f) => (f.nome + ' ' + f.desc).toLowerCase().includes(q)).map((f) => '<button class="btn small" style="display:block;width:100%;text-align:left;margin:3px 0" data-f="' + f.id + '">' + f.icone + ' ' + SK.esc(f.nome) + '</button>').join(''); };
+    busca.oninput = pintar; pintar();
+    w.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { w.remove(); fazer(b.dataset.f); return; } if (e.target === w || e.target.closest('[data-x]')) w.remove(); });
+  }
+  async function passar(nome, blob, para) {
+    const f = new File([blob], nome, { type: blob.type || '' });
+    try { const ok = await entregar(para, [f]); SK.toast(ok ? '📤 "' + nome + '" entregue ao ' + porId(para).nome + '.' : 'Esta ferramenta não tem onde receber arquivo — abra a parte de importar dela e use 📥 Arquivo.', ok ? 'ok' : 'error'); }
+    catch (e) { SK.toast('Não consegui entregar: ' + e.message, 'error'); }
+  }
+  // 26/12: o que a ferramenta gera NÃO baixa sozinho — pergunta para onde vai (chat, outra ferramenta ou baixar)
+  function baixou(nome, blob) {
+    const zip = /\.zip$/i.test(nome) && window.__receber;
+    const w = document.createElement('div'); w.className = 'modal-wrap';
+    w.innerHTML = '<div class="modal"><h3>A ferramenta gerou "' + SK.esc(nome) + '"</h3><p class="muted small">' + SK.bytes(blob.size) + ' — para onde vai?</p>' +
+      '<div style="display:grid;gap:8px">' +
+      '<button class="btn primary" data-v="chat">💬 Mandar para o chat (Um por Um / AI Studio)</button>' +
+      '<button class="btn" data-v="outra">📤 Passar para outra ferramenta</button>' +
+      (zip ? '<button class="btn" data-v="proj">📁 Guardar como projeto do Caça-Bug</button>' : '') +
+      '<button class="btn" data-v="baixar">⬇ Baixar no celular</button>' +
+      '<button class="btn" data-v="x">Fechar</button></div></div>';
+    document.body.appendChild(w);
+    w.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-v]'); if (!b && e.target !== w) return; w.remove(); const v = b ? b.dataset.v : 'x';
+      const arq = new File([blob], nome, { type: blob.type || '' });
+      try {
+        if (v === 'chat') { SK.app.irPara('ia'); await new Promise((r) => setTimeout(r, 400)); await SK.ia.entregarAoChat([arq]); }
+        else if (v === 'outra') escolherFerramenta('📤 Para qual ferramenta vai "' + nome + '"?', (id) => passar(nome, blob, id));
+        else if (v === 'proj') await window.__receber(new File([blob], nome, { type: 'application/zip' }));
+        else if (v === 'baixar') SK.download(nome, blob);
+      } catch (er) { SK.toast('Não consegui: ' + er.message, 'error'); }
+    });
+  }
+
+  const GRUPOS = [['novos', '🤖 Do Haiku e do Claude (novos 26/12)'], ['erros', '🐞 Achar e consertar erros'], ['entender', '🔍 Entender o projeto'], ['arquivos', '📂 Arquivos e zip'], ['publicar', '🚀 Preparar e publicar'], ['banco', '🗄️ Banco de dados'], ['codigo', '💬 IA e código'], ['outras', '🧰 Outras']];
   const GRUPO_ANTIGAS = { cirurgiao: 'erros', triagem: 'erros', 'projeto-lab': 'entender', 'analisador-universal': 'entender', raiox: 'arquivos', desembrulhar: 'arquivos', 'gerador-eas': 'publicar', 'ai-code-studio': 'codigo', perito: 'outras' };
   // 2.9: as PARECIDAS (fazem quase a mesma coisa) ficam guardadas embaixo da principal, fechadas — nada foi apagado
   const PARECIDA = { 'scanner-pro': 'cirurgiao', 'cirurgiao-juridico': 'cirurgiao', 'raiox-projetos': 'cirurgiao', 'corretor-auto': 'analisador-corretor',
@@ -173,7 +226,8 @@
     const f = porId(atual), reg = abertas.get(atual); if (!f || !reg) return;
     let t = pegarTexto(reg.frame);
     if (!t.trim()) { try { const h = reg.frame.contentWindow.__hub; if (h && h.relatorio) t = String(await h.relatorio() || ''); } catch {} }
-    if (!t.trim()) return SK.toast('Ainda não achei resultado nesta ferramenta. Dica: selecione o texto com o dedo e toque de novo.', 'error');
+    if (!t.trim()) { try { t = String(reg.frame.contentWindow.document.body.innerText || '').replace(/\n{3,}/g, '\n\n'); } catch {} } // 26/12: sem resultado separado → manda o que está na tela
+    if (!t.trim()) return SK.toast('A tela desta ferramenta está vazia: abra o projeto ou um arquivo nela primeiro.', 'error');
     if (t.length > 120000) t = t.slice(0, 120000) + '\n\n(… cortei: era grande demais)';
     SK.ia.colar(f.icone + ' ' + f.nome + (SK.projeto.ativo ? ' — ' + SK.projeto.ativo.nome : ''), t);
   }
@@ -182,5 +236,5 @@
     SK.app.irPara('terminal');
     try { await SK.terminal.mandarProjeto(); } catch (e) { SK.toast('Terminal: ' + e.message, 'error'); }
   }
-  SK.ferramentas = { mandarChat, mandarTerminal, lista, abrir, baixou, abrirComparacao, alimentar: () => alimentar(atual, true), guardarRelatorio, montarLista, comKit, get atual() { return atual; } };
+  SK.ferramentas = { entregar, passar, escolherFerramenta, mandarChat, mandarTerminal, lista, abrir, baixou, abrirComparacao, alimentar: () => alimentar(atual, true), guardarRelatorio, montarLista, comKit, get atual() { return atual; } };
 })(window.SK);

@@ -10,11 +10,11 @@
       "icone": "app/ferramentas/ai-studio/icons/icon-192.png"
     },
     {
-      "path": "app/ferramentas/meu-chat/index.html",
-      "nome": "Meu Chat",
+      "path": "app/ferramentas/um-por-um/index.html",
+      "nome": "SK Um por Um",
       "desc": "",
       "on": false,
-      "icone": "app/ferramentas/meu-chat/icons/icon-192.png"
+      "icone": ""
     },
     {
       "path": "app/index.html",
@@ -33,6 +33,6 @@
   ],
   "sub": "",
   "logo": "",
-  "tema": "dourado",
+  "tema": "escuro",
   "links": []
 }

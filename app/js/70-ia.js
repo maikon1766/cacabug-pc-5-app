@@ -35,23 +35,24 @@
   // com ⚖️ regras + 📌 mini resumo e o 📑 índice do zip. Dentro do Laboratório continua o Meu Chat de lá.
   // 2.9: DOIS chats, cada um com o seu papel (um só de cada, nada repetido):
   //  💬 Chat oficial = Meu Chat (memória, conversas guardadas) · ⚡ Econômico = AI Studio (vai só o que você escreve)
-  const CHATS = { oficial: { url: 'ferramentas/meu-chat/index.html', nome: '💬 Chat oficial' }, eco: { url: 'ferramentas/ai-studio/index.html', nome: '⚡ Econômico' } };
+  const CHATS = { oficial: { url: 'ferramentas/um-por-um/index.html', nome: '🔁 Um por Um 24/12-T' }, studio: { url: 'ferramentas/ai-studio/index.html', nome: '⚡ AI Studio (receitas)' } }; // 26/12: o Meu Chat velho saiu; o AI Studio 21/12-X voltou
   let qual = SK.pref.get('ia:chat', 'oficial'); if (!CHATS[qual]) qual = 'oficial';
   const CHAT_URL = () => CHATS[qual].url;
   // 2.17: os chats viram UM texto dentro de um .js (js/lib/chat-*.js) e abrem com srcdoc.
   // Assim funcionam fora de um site (visualizador de arquivos, file://, PWA) — antes ficavam brancos.
-  const CHAT_JS = { oficial: 'js/lib/chat-oficial.js', eco: 'js/lib/chat-eco.js' };
+  const CHAT_JS = { oficial: 'js/lib/chat-oficial.js' };
   function carregarQuadro(q) {
     const k = qual;
-    const por = () => { if (k !== qual) return; const h = window.CB_CHAT && window.CB_CHAT[k]; if (h) { q.removeAttribute('src'); q.srcdoc = h; } else q.src = CHAT_URL(); };
+    const por = () => { if (k !== qual) return; const h = window.CB_CHAT && window.CB_CHAT[k]; if (h) { q.removeAttribute('src'); q.srcdoc = h; } else { q.removeAttribute('srcdoc'); q.src = CHAT_URL(); } };
     if (window.CB_CHAT && window.CB_CHAT[k]) return por();
+    if (!CHAT_JS[k]) return por();
     const s = document.createElement('script'); s.src = CHAT_JS[k]; s.onload = por; s.onerror = por; document.head.appendChild(s);
   }
   function trocarChat(novo) {
     if (!CHATS[novo] || novo === qual) return; qual = novo; SK.pref.set('ia:chat', novo);
     pronto = false; const q = quadro(); if (q) { q.title = CHATS[novo].nome; carregarQuadro(q); }
     if (box) box.querySelectorAll('[data-chat]').forEach((b) => b.classList.toggle('primary', b.dataset.chat === novo));
-    SK.toast(novo === 'eco' ? '⚡ Econômico (AI Studio): vai para a IA só o que você escreve e o que você 📎 mandar.' : '💬 Chat oficial (Meu Chat): com memória e conversas guardadas. Gasta mais.', 'ok');
+    SK.toast(novo === 'studio' ? '⚡ AI Studio: com as 📒 receitas. Vai para a IA só o que você escreve e o que você 📎 mandar.' : '🔁 Um por Um: econômico — toque 👁 O que foi enviado para conferir.', 'ok');
   }
   async function acao(a) {
     if (a === 'fora') return window.open(CHAT_URL(), '_blank');
@@ -95,21 +96,36 @@
     const topo = q.getBoundingClientRect().top;
     q.style.height = Math.max(380, window.innerHeight - topo - baixo - 6) + 'px';
   }
+  // 26/12: entrega print/arquivo do celular para o chat aberto (Um por Um: 📎 Do celular dele · AI Studio: 📎 anexar dele)
+  async function entregarAoChat(fs) {
+    const q = quadro(); if (!q) throw new Error('abra a aba 🤖 IA primeiro');
+    for (let i = 0; i < 80; i++) { let ok = false; try { ok = !!q.contentWindow.document.body && q.contentWindow.document.readyState === 'complete'; } catch (e) {} if (ok) break; await new Promise((r) => setTimeout(r, 150)); }
+    const w = q.contentWindow; let d; try { d = w.document; } catch (e) { throw new Error('o chat não deixou entregar — use o 📎 de dentro dele'); }
+    if (w.U && w.U.abrirAba) { try { w.U.abrirAba('ia'); } catch (e) {} }
+    let inp = null; for (let i = 0; i < 30 && !inp; i++) { inp = d.getElementById('ia-cel') || d.getElementById('fileAttach'); if (!inp) await new Promise((r) => setTimeout(r, 150)); }
+    if (!inp) throw new Error('não achei onde o chat recebe arquivo');
+    const dt = new w.DataTransfer(); for (const f of fs) dt.items.add(new w.File([await f.arrayBuffer()], f.name, { type: f.type }));
+    inp.files = dt.files; inp.dispatchEvent(new w.Event('change', { bubbles: true }));
+    SK.toast('📎 ' + fs.length + ' arquivo(s) foram para a caixa do ' + CHATS[qual].nome + '. Escreva a pergunta e mande.', 'ok');
+  }
   function montar(el) {
     box = el; if (el.dataset.montado) { setTimeout(ajustarAltura, 50); return; } el.dataset.montado = '1';
     el.innerHTML = '<div class="ia-barra" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none">' +
       Object.keys(CHATS).map((k) => '<button class="btn small' + (k === qual ? ' primary' : '') + '" data-chat="' + k + '">' + CHATS[k].nome + '</button>').join('') +
+      '<label class="btn small primary" style="cursor:pointer" title="Manda print, imagem ou arquivo do celular para a caixa do chat aberto">📎 Do celular<input type="file" id="ia-cel-cb" multiple hidden></label>' +
       '<button class="btn small" data-ia="diag" title="Põe o diagnóstico do projeto na caixa do chat">📎 Diagnóstico</button><button class="btn small" data-ia="plano">📎 Plano</button><button class="btn small" data-ia="rel">📎 Relatório</button><button class="btn small" data-ia="arq">📎 Arquivo</button><button class="btn small" data-ia="fora" title="Abrir o AI Studio sozinho, na tela inteira">↗ Tela própria</button><button class="btn small" data-ia="ajuda">❓</button></div>' +
-      '<iframe id="ia-quadro" class="ia-quadro" title="' + CHATS[qual].nome + '" allow="microphone; camera; clipboard-read; clipboard-write; autoplay; fullscreen" style="min-height:0;margin:0"></iframe>';
+      '<iframe id="ia-quadro" class="ia-quadro" title="' + CHATS[qual].nome + '" allow="microphone; camera; clipboard-read; clipboard-write; autoplay; fullscreen; web-share" style="min-height:0;margin:0"></iframe>';
     carregarQuadro(el.querySelector('#ia-quadro'));
+    el.querySelector('#ia-cel-cb').onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+      try { await entregarAoChat(fs); } catch (er) { SK.toast('📎 ' + er.message, 'error'); } };
     el.addEventListener('click', (e) => {
       const c = e.target.closest('[data-chat]'); if (c) return trocarChat(c.dataset.chat);
       const b = e.target.closest('[data-ia]'); if (!b) return;
-      if (b.dataset.ia === 'ajuda') return SK.toast('São dois chats: 💬 Chat oficial (Meu Chat, com memória) e ⚡ Econômico (AI Studio, vai só o que você escreve). Cada um guarda as chaves no ⚙️ dele. Os 📎 põem o diagnóstico, o plano, um relatório ou um arquivo do projeto na caixa do chat. No 💻 Editor dele, 📦 Projeto abre o projeto do Caça-Bug em abas, e ▶ Rodar faz ele funcionar.', 'ok');
+      if (b.dataset.ia === 'ajuda') return SK.toast('Dois chats: 🔁 Um por Um (econômico, 👁 mostra o que foi) e ⚡ AI Studio (com as receitas). 📎 Do celular manda print, imagem ou arquivo para o chat aberto. Os outros 📎 põem o diagnóstico, o plano, um relatório ou um arquivo do projeto na caixa.', 'ok', 10000);
       acao(b.dataset.ia).catch((er) => SK.toast(er.message, 'error'));
     });
     window.addEventListener('resize', ajustarAltura);
     setTimeout(ajustarAltura, 50); setTimeout(ajustarAltura, 600);
   }
-  SK.ia = { montar, colar };
+  SK.ia = { montar, colar, entregarAoChat };
 })(window.SK);

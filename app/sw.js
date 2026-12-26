@@ -1,6 +1,6 @@
 /* Caça-Bug — service worker: deixa instalar como app e abrir sem internet.
    Sempre busca a versão nova primeiro; a cópia guardada só é usada sem internet. */
-const CACHE = 'caca-bug-v216-220';
+const CACHE = 'caca-bug-v246';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('caca-bug-') && k !== CACHE) await caches.delete(k); // o cb-vfs fica
